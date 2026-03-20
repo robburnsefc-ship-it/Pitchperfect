@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PitchPerfect — Writing Coach</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pitch: #1a1a2e; --grass: #16213e; --line: #0f3460;
+    --gold: #e8b84b; --white: #f0ece2; --muted: #8a8a9a;
+    --red: #e63946; --green: #52b788; --accent: #4cc9f0; --purple: #c77dff;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--pitch); color: var(--white); font-family: 'DM Sans', sans-serif; font-size: 16px; min-height: 100vh; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: repeating-linear-gradient(0deg,transparent,transparent 48px,rgba(255,255,255,0.02) 48px,rgba(255,255,255,0.02) 96px); pointer-events: none; z-index: 0; }
+  .container { max-width: 880px; margin: 0 auto; padding: 0 20px 60px; position: relative; z-index: 1; }
+
+  header { padding: 36px 0 20px; display: flex; align-items: flex-end; gap: 16px; border-bottom: 2px solid var(--gold); margin-bottom: 32px; }
+  .logo-badge { width: 56px; height: 56px; background: var(--gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0; box-shadow: 0 0 0 4px rgba(232,184,75,0.2); }
+  header h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2.4rem,6vw,3.8rem); letter-spacing: 2px; line-height: 1; }
+  header h1 span { color: var(--gold); }
+  header p { font-size: 0.85rem; color: var(--muted); font-weight: 300; letter-spacing: 0.5px; }
+
+  .stats-bar { display: flex; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
+  .stat { background: var(--grass); border: 1px solid var(--line); border-radius: 8px; padding: 10px 18px; display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+  .stat strong { color: var(--gold); font-size: 1.2rem; font-weight: 700; }
+
+  .xp-bar-wrap { background: var(--grass); border: 1px solid var(--line); border-radius: 8px; padding: 14px 20px; margin-bottom: 28px; display: flex; align-items: center; gap: 16px; }
+  .xp-label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+  .xp-track { flex: 1; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .xp-fill { height: 100%; background: linear-gradient(90deg,var(--gold),#f0c860); border-radius: 4px; transition: width 1s ease; }
+  .xp-num { font-size: 0.85rem; font-weight: 700; color: var(--gold); white-space: nowrap; }
+  .level-badge { background: var(--gold); color: var(--pitch); font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; border-radius: 20px; padding: 3px 10px; white-space: nowrap; }
+
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 2px; color: var(--gold); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(200px,1fr)); gap: 12px; margin-bottom: 32px; }
+  .menu-tile { background: var(--grass); border: 1.5px solid var(--line); border-radius: 12px; padding: 18px 16px; cursor: pointer; transition: all 0.2s; text-align: left; }
+  .menu-tile:hover { border-color: var(--gold); background: rgba(232,184,75,0.06); transform: translateY(-2px); }
+  .menu-tile .tile-icon { font-size: 1.8rem; margin-bottom: 8px; }
+  .menu-tile h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
+  .menu-tile p { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+
+  .exercise-card { background: var(--grass); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-bottom: 24px; animation: slideUp 0.4s ease forwards; }
+  @keyframes slideUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+
+  .card-header { padding: 20px 24px 16px; background: rgba(15,52,96,0.5); display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .type-badge { font-size: 0.7rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; background: var(--gold); color: var(--pitch); border-radius: 4px; padding: 3px 9px; white-space: nowrap; }
+  .type-badge.academic { background: var(--accent); color: var(--pitch); }
+  .type-badge.creative { background: var(--green); color: var(--pitch); }
+  .type-badge.grammar { background: var(--purple); color: var(--pitch); }
+  .type-badge.vocab { background: var(--red); color: white; }
+  .diff-dots { display: flex; gap: 4px; margin-left: auto; }
+  .diff-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .diff-dots span.on { background: var(--gold); }
+
+  .mode-tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .mode-tab { flex: 1; padding: 13px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); cursor: pointer; border: none; background: none; font-family: 'DM Sans', sans-serif; border-bottom: 3px solid transparent; transition: all 0.15s; }
+  .mode-tab.active { color: var(--gold); border-bottom-color: var(--gold); background: rgba(232,184,75,0.05); }
+  .mode-tab:hover:not(.active) { color: var(--white); }
+
+  /* GUIDE STYLES */
+  .guide-panel { padding: 24px; }
+  .guide-section { margin-bottom: 28px; }
+  .guide-section:last-child { margin-bottom: 0; }
+  .guide-heading { font-size: 0.72rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .guide-heading::after { content: ''; flex: 1; height: 1px; background: rgba(232,184,75,0.2); }
+  .guide-text { font-size: 0.9rem; line-height: 1.75; color: #c8c8d8; margin-bottom: 10px; }
+  .guide-text strong { color: var(--white); }
+
+  .rule-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(210px,1fr)); gap: 10px; margin-bottom: 10px; }
+  .rule-block { background: rgba(15,52,96,0.5); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .rule-block .rule-icon { font-size: 1.3rem; margin-bottom: 6px; }
+  .rule-block h4 { font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; color: var(--white); }
+  .rule-block p { font-size: 0.78rem; color: var(--muted); line-height: 1.55; }
+
+  .example-box { border-radius: 8px; padding: 12px 16px; margin: 8px 0; font-size: 0.85rem; line-height: 1.65; }
+  .example-box.bad { background: rgba(230,57,70,0.1); border-left: 3px solid var(--red); color: #f4a0a6; }
+  .example-box.good { background: rgba(82,183,136,0.1); border-left: 3px solid var(--green); color: #a8d8c0; }
+  .example-box.neutral { background: rgba(76,201,240,0.08); border-left: 3px solid var(--accent); color: #a8d8ec; }
+  .example-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 5px; opacity: 0.8; }
+
+  .checklist { list-style: none; padding: 0; }
+  .checklist li { font-size: 0.88rem; color: #c8c8d8; line-height: 1.6; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; gap: 10px; align-items: flex-start; }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist li::before { content: '✓'; color: var(--green); font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+
+  .pill-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .pill { background: rgba(232,184,75,0.12); border: 1px solid rgba(232,184,75,0.3); color: var(--gold); border-radius: 20px; padding: 3px 10px; font-size: 0.78rem; font-weight: 500; }
+  .pill.blue { background: rgba(76,201,240,0.1); border-color: rgba(76,201,240,0.3); color: var(--accent); }
+  .pill.green { background: rgba(82,183,136,0.1); border-color: rgba(82,183,136,0.3); color: var(--green); }
+  .pill.purple { background: rgba(199,125,255,0.1); border-color: rgba(199,125,255,0.3); color: var(--purple); }
+
+  .exercise-panel { padding: 22px 24px; }
+  .prompt-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .prompt-text { font-size: 1.05rem; line-height: 1.65; color: var(--white); margin-bottom: 6px; }
+  .prompt-context { font-size: 0.85rem; color: var(--muted); font-style: italic; margin-bottom: 20px; line-height: 1.6; padding: 10px 14px; background: rgba(255,255,255,0.04); border-left: 3px solid var(--gold); border-radius: 0 6px 6px 0; }
+
+  .writing-area { width: 100%; background: rgba(0,0,0,0.25); border: 1.5px solid var(--line); border-radius: 10px; color: var(--white); font-family: 'DM Sans', sans-serif; font-size: 0.95rem; line-height: 1.7; padding: 16px; resize: vertical; min-height: 140px; transition: border-color 0.2s; outline: none; }
+  .writing-area:focus { border-color: var(--gold); }
+  .writing-area::placeholder { color: var(--muted); }
+  .char-count { font-size: 0.75rem; color: var(--muted); text-align: right; margin-top: 6px; margin-bottom: 14px; }
+  .char-count.warn { color: var(--gold); }
+  .card-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .btn { border: none; border-radius: 8px; padding: 10px 20px; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--gold); color: var(--pitch); }
+  .btn-primary:hover { background: #f0c860; }
+  .btn-primary:disabled { background: var(--muted); cursor: not-allowed; opacity: 0.5; }
+  .btn-guide { background: rgba(76,201,240,0.15); color: var(--accent); border: 1.5px solid rgba(76,201,240,0.3); }
+  .btn-guide:hover { background: rgba(76,201,240,0.25); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1.5px solid var(--line); }
+  .btn-ghost:hover { color: var(--white); border-color: var(--muted); }
+  .btn-small { padding: 7px 14px; font-size: 0.78rem; }
+
+  .feedback-panel { margin-top: 18px; background: rgba(0,0,0,0.2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; animation: slideUp 0.35s ease forwards; }
+  .feedback-tabs { display: flex; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .feedback-tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 10px 18px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: all 0.15s; background: none; border-top: none; border-left: none; border-right: none; font-family: 'DM Sans', sans-serif; }
+  .tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .tab-content { padding: 20px; display: none; }
+  .tab-content.active { display: block; }
+  .tab-content p, .tab-content li { font-size: 0.9rem; line-height: 1.7; color: #c8c8d8; margin-bottom: 10px; }
+  .tab-content ul { padding-left: 20px; }
+  .tab-content li { margin-bottom: 6px; }
+  .tab-content strong { color: var(--white); }
+  .score-row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .score-label { font-size: 0.8rem; color: var(--muted); min-width: 110px; }
+  .score-bar { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 3px; background: var(--gold); transition: width 1s ease; }
+  .score-fill.green { background: var(--green); }
+  .score-fill.red { background: var(--red); }
+  .score-num { font-size: 0.85rem; font-weight: 700; color: var(--gold); min-width: 32px; text-align: right; }
+
+  .loading-ring { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.15); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--green); color: var(--pitch); font-weight: 700; font-size: 0.9rem; padding: 12px 24px; border-radius: 30px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); transition: transform 0.3s ease; z-index: 100; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .example-answer { background: rgba(82,183,136,0.08); border: 1px solid rgba(82,183,136,0.3); border-radius: 8px; padding: 14px 16px; font-size: 0.88rem; line-height: 1.7; color: #c8e6d8; margin-top: 10px; white-space: pre-wrap; }
+
+  @media (max-width:600px) {
+    .menu-grid { grid-template-columns: 1fr 1fr; }
+    header h1 { font-size: 2.2rem; }
+    .exercise-panel, .guide-panel { padding: 16px; }
+    .rule-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo-badge">⚽</div>
+    <div>
+      <h1>Pitch<span>Perfect</span></h1>
+      <p>Writing Coach · Study the craft, then put it into practice</p>
+    </div>
+  </header>
+
+  <div class="xp-bar-wrap">
+    <span class="level-badge" id="levelBadge">LEVEL 1</span>
+    <span class="xp-label">XP</span>
+    <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+    <span class="xp-num" id="xpNum">0 / 100</span>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat"><span>🔥</span><strong id="streakNum">0</strong>&nbsp;streak</div>
+    <div class="stat"><span>✅</span><strong id="doneNum">0</strong>&nbsp;completed</div>
+    <div class="stat"><span>⭐</span><strong id="avgNum">—</strong>&nbsp;avg score</div>
+  </div>
+
+  <div class="section-title">Choose Your Exercise</div>
+  <div class="menu-grid">
+    <div class="menu-tile" onclick="openExercise('match_report')">
+      <div class="tile-icon">📰</div><h3>Match Report</h3>
+      <p>Write a sharp post-match analysis like a real journalist</p>
+    </div>
+    <div class="menu-tile" onclick="openExercise('argument')">
+      <div class="tile-icon">⚖️</div><h3>Argue Your Case</h3>
+      <p>Build a persuasive argument with evidence and counter-claims</p>
+    </div>
+    <div class="menu-tile" onclick="openExercise('descriptive')">
+      <div class="tile-icon">🌫️</div><h3>Descriptive Scene</h3>
+      <p>Paint a vivid picture using sensory language</p>
+    </div>
+    <div class="menu-tile" onclick="openExercise('compare')">
+      <div class="tile-icon">🏆</div><h3>Compare &amp; Contrast</h3>
+      <p>Analyse two things clearly — an academic essential</p>
+    </div>
+    <div class="menu-tile" onclick="openExercise('vocab')">
+      <div class="tile-icon">🔤</div><h3>Word Power</h3>
+      <p>Use five advanced words correctly in context</p>
+    </div>
+    <div class="menu-tile" onclick="openExercise('hero')">
+      <div class="tile-icon">⚔️</div><h3>The Modern Hero</h3>
+      <p>Connect a football icon to literary hero archetypes</p>
+    </div>
+    <div class="menu-tile" onclick="openExercise('thesis')">
+      <div class="tile-icon">📝</div><h3>Thesis Builder</h3>
+      <p>Write a killer intro paragraph for an academic essay</p>
+    </div>
+    <div class="menu-tile" onclick="openExercise('grammar')">
+      <div class="tile-icon">🔧</div><h3>Grammar Fix-It</h3>
+      <p>Spot and correct errors in a mock passage</p>
+    </div>
+  </div>
+
+  <div id="exerciseArea" style="display:none"></div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const state = { xp:0, level:1, streak:0, done:0, scores:[], currentType:null, mode:'guide' };
+const XP_PER_LEVEL = 100;
+const LEVELS = ['ROOKIE','RESERVE','SQUAD','STARTER','STAR','LEGEND'];
+
+// ══════════════════════════════════════════════════════
+// STUDY GUIDES
+// ══════════════════════════════════════════════════════
+const guides = {
+
+match_report: `
+<div class="guide-section">
+  <div class="guide-heading">What Is a Match Report?</div>
+  <div class="guide-text">A match report is a <strong>factual, narrative account</strong> of a football game written for readers who missed it or want a professional take. Think of journalists at The Guardian or BBC Sport — they inform, analyse, and engage all at once. A great report answers four questions: <strong>What happened? Who stood out? Why did it matter? What's next?</strong></div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Structure — The Five-Part Formula</div>
+  <div class="rule-grid">
+    <div class="rule-block"><div class="rule-icon">1️⃣</div><h4>Opening Line</h4><p>One punchy sentence that captures the drama. Don't start with the score — start with the <em>feeling</em>.</p></div>
+    <div class="rule-block"><div class="rule-icon">2️⃣</div><h4>The Story Arc</h4><p>Narrate 2–3 turning points in chronological order. Be selective — not every minute, just the pivotal moments.</p></div>
+    <div class="rule-block"><div class="rule-icon">3️⃣</div><h4>Standout Player</h4><p>Name one player, describe their specific contribution with precise detail — not just "he played well."</p></div>
+    <div class="rule-block"><div class="rule-icon">4️⃣</div><h4>A Quote</h4><p>Include one invented (or real) quote from a player or manager. It adds authenticity and voice.</p></div>
+    <div class="rule-block"><div class="rule-icon">5️⃣</div><h4>Implications</h4><p>End with what this result means — league position, title race, rivalry. Give the reader context beyond the 90 minutes.</p></div>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Journalism Vocabulary — Words That Work</div>
+  <div class="guide-text">Avoid flat, repeated verbs. A varied vocabulary signals a skilled writer:</div>
+  <div class="pill-list">
+    <span class="pill">clinical finish</span><span class="pill">relentless pressure</span><span class="pill">pivotal moment</span>
+    <span class="pill">commanding performance</span><span class="pill">capitulated</span><span class="pill">defiant</span>
+    <span class="pill blue">squandered chances</span><span class="pill blue">illuminated</span><span class="pill blue">tenacious</span>
+    <span class="pill blue">orchestrated</span><span class="pill green">title implications</span><span class="pill green">composed under pressure</span>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Sentence Craft — Vary Your Pace</div>
+  <div class="guide-text">Match reports live and die on <strong>rhythm</strong>. Mix short punchy sentences with longer analytical ones:</div>
+  <div class="example-box bad"><div class="example-label">❌ Avoid — flat and repetitive</div>Arsenal scored first. Then City equalised. Then Arsenal scored again. The match was exciting.</div>
+  <div class="example-box good"><div class="example-label">✅ Better — varied rhythm, specific detail</div>Arsenal drew first blood through a Saka thunderbolt in the 23rd minute. City, rattled but resilient, levelled just before the break through a Haaland header. Then came the moment that defined the match.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Tense &amp; Voice — The Rules</div>
+  <div class="guide-text"><strong>Past tense throughout</strong> — it happened last night, not now. <strong>Active voice</strong> is stronger: "Saka drove past the defender" beats "the defender was driven past by Saka." Reserve passive voice for when the actor is unknown or unimportant.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Before You Write — Checklist</div>
+  <ul class="checklist">
+    <li>Does my opening sentence create immediate drama — not just state the score?</li>
+    <li>Have I included at least two specific moments with precise details?</li>
+    <li>Have I named and described one standout player in a specific way?</li>
+    <li>Have I varied my sentence lengths (short + long)?</li>
+    <li>Does my final sentence give context beyond the game itself?</li>
+  </ul>
+</div>`,
+
+argument: `
+<div class="guide-section">
+  <div class="guide-heading">What Makes a Great Argument?</div>
+  <div class="guide-text">Persuasive writing is about <strong>logic, evidence, and controlled authority</strong>. The goal isn't just to have an opinion — it's to build a case so solid that a reasonable person would find it hard to disagree. This is exactly what GCSE and A-Level examiners reward.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">The PEEL Paragraph Structure</div>
+  <div class="rule-grid">
+    <div class="rule-block"><div class="rule-icon">P</div><h4>Point</h4><p>State your argument clearly in the first sentence. Be bold and direct — no hedging like "I think maybe..."</p></div>
+    <div class="rule-block"><div class="rule-icon">E</div><h4>Evidence</h4><p>Give a specific fact, statistic, or example. Invented but plausible statistics are fine for practice.</p></div>
+    <div class="rule-block"><div class="rule-icon">E</div><h4>Explain</h4><p>Tell the reader <em>why</em> your evidence proves your point. This step is what most students skip — and it's the most important.</p></div>
+    <div class="rule-block"><div class="rule-icon">L</div><h4>Link</h4><p>Connect back to your main argument or lead smoothly into the next paragraph.</p></div>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">The Counter-Argument: Your Secret Weapon</div>
+  <div class="guide-text">The most persuasive writers <strong>acknowledge the opposing view — then destroy it</strong>. This shows intellectual confidence. The formula:</div>
+  <div class="example-box neutral"><div class="example-label">📋 The Formula</div>"Although one might argue that [opposing view], this ignores the fact that [your stronger point], which clearly demonstrates that [conclusion]."</div>
+  <div class="example-box good"><div class="example-label">✅ In Practice</div>"Although one might argue that a salary cap would harm competitive football by limiting talent acquisition, this ignores the fact that financial inequality already destroys competition — as evidenced by the same six clubs dominating the Premier League for two consecutive decades."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Persuasive Connectives — Build Your Arsenal</div>
+  <div class="pill-list">
+    <span class="pill">Furthermore</span><span class="pill">Crucially</span><span class="pill">Undeniably</span><span class="pill">It is clear that</span>
+    <span class="pill blue">Although one might argue…</span><span class="pill blue">This ignores the fact that…</span><span class="pill blue">One could contend…</span>
+    <span class="pill green">Consequently</span><span class="pill green">This demonstrates that</span><span class="pill green">Ultimately</span><span class="pill green">The evidence suggests</span>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Tone — Authoritative, Not Aggressive</div>
+  <div class="example-box bad"><div class="example-label">❌ Too casual or combative</div>"Anyone who thinks a salary cap is a bad idea is just wrong and doesn't understand football."</div>
+  <div class="example-box good"><div class="example-label">✅ Authoritative and reasoned</div>"The evidence strongly suggests that financial regulation is not merely desirable but essential for the long-term health of the sport."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Before You Write — Checklist</div>
+  <ul class="checklist">
+    <li>Is my opening sentence a clear, confident claim — not a question or a vague opener?</li>
+    <li>Have I given specific evidence — not just "many people think…"?</li>
+    <li>Have I used at least one counter-argument with a rebuttal?</li>
+    <li>Have I used persuasive connectives throughout?</li>
+    <li>Does my conclusion feel decisive — not like I'm trailing off?</li>
+  </ul>
+</div>`,
+
+descriptive: `
+<div class="guide-section">
+  <div class="guide-heading">What Is Descriptive Writing?</div>
+  <div class="guide-text">Descriptive writing doesn't tell readers what happened — it <strong>makes them experience it</strong>. The goal is to put your reader so deeply inside the moment that they feel it physically. The best descriptive writing slows time down and floods the scene with sensory detail. It is one of the highest-scoring skills on the GCSE English Language exam.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">The Five Senses — Go Beyond Sight</div>
+  <div class="rule-grid">
+    <div class="rule-block"><div class="rule-icon">👁️</div><h4>Sight</h4><p>Be specific: not "a big stadium" but "a wall of white jerseys stretching up into the floodlit sky."</p></div>
+    <div class="rule-block"><div class="rule-icon">👂</div><h4>Sound</h4><p>Sonic language: roar, hiss, thud, creak. Silence is often more powerful than noise.</p></div>
+    <div class="rule-block"><div class="rule-icon">✋</div><h4>Touch / Feeling</h4><p>Physical sensations ground the reader: weight of the ball, cold sweat on palms, tight chest.</p></div>
+    <div class="rule-block"><div class="rule-icon">👃</div><h4>Smell</h4><p>The most forgotten — and most evocative — sense. Cut grass, rain on concrete, liniment spray.</p></div>
+    <div class="rule-block"><div class="rule-icon">🧠</div><h4>Internal State</h4><p>"My legs felt hollow" is more powerful than "I was nervous." Translate emotion into physical sensation.</p></div>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Sentence Rhythm — Control Time Itself</div>
+  <div class="guide-text">In tense moments, <strong>short sentences create panic and urgency</strong>. Longer sentences slow the reader down to savour a moment. Use this deliberately:</div>
+  <div class="example-box neutral"><div class="example-label">📋 Short sentences — panic and focus</div>I stepped up. The world went quiet. Just me. The ball. The keeper.</div>
+  <div class="example-box neutral"><div class="example-label">📋 Long sentence — expanding the moment</div>The stadium seemed to hold its breath — 90,000 people, suspended in collective silence, waiting for me to do the one thing I had trained my entire life to do.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Figurative Language — Freshness Over Formula</div>
+  <div class="guide-text">Good metaphors and similes feel <strong>unexpected and specific</strong>. Clichés are phrases so overused they've lost all power:</div>
+  <div class="example-box bad"><div class="example-label">❌ Clichéd — dead phrases, zero marks</div>"The crowd went wild." / "My heart was pounding." / "Time stood still."</div>
+  <div class="example-box good"><div class="example-label">✅ Original — specific and surprising</div>"The crowd's roar collapsed into a single held breath." / "My heartbeat had migrated to my temples." / "Everything sharpened — colours too vivid, sounds arriving too late."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Show Don't Tell — The Golden Rule</div>
+  <div class="example-box bad"><div class="example-label">❌ Telling (weak) — names the emotion</div>"I was terrified."</div>
+  <div class="example-box good"><div class="example-label">✅ Showing (powerful) — performs the emotion</div>"My hands wouldn't stay still. I wiped them on my shorts twice, then a third time. It made no difference."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Before You Write — Checklist</div>
+  <ul class="checklist">
+    <li>Have I used at least three different senses — not just sight?</li>
+    <li>Have I avoided clichés — is every image fresh and original?</li>
+    <li>Have I varied my sentence lengths to control pace and tension?</li>
+    <li>Am I showing emotions through physical detail, not naming them?</li>
+    <li>Does my writing feel like it's from inside one person's head?</li>
+  </ul>
+</div>`,
+
+compare: `
+<div class="guide-section">
+  <div class="guide-heading">What Is Compare &amp; Contrast Writing?</div>
+  <div class="guide-text">This is one of the most important academic writing skills — from English Literature to History to Science. The key difference between good and great compare/contrast writing: <strong>don't just list differences. Explain what those differences mean.</strong> Any student can say Ronaldo and Messi are different; a top student explains <em>why that difference matters</em>.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Two Structures — Know Both</div>
+  <div class="rule-grid">
+    <div class="rule-block"><div class="rule-icon">🔄</div><h4>Block Method</h4><p>Write everything about Subject A first, then everything about Subject B. Risk: can feel like two separate essays with no real comparison.</p></div>
+    <div class="rule-block"><div class="rule-icon">⚡</div><h4>Point-by-Point (Better)</h4><p>Compare one aspect at a time — "In terms of goalscoring, Ronaldo… whereas Messi…" More analytical, more sophisticated, higher marks.</p></div>
+  </div>
+  <div class="guide-text" style="margin-top:12px">For exam essays, <strong>point-by-point is almost always the stronger choice</strong> — it shows you can hold two ideas in mind simultaneously.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">The "So What?" Test — Pushing to Analysis</div>
+  <div class="guide-text">Every comparison needs to answer "So what?" — why does this difference matter?</div>
+  <div class="example-box bad"><div class="example-label">❌ Observation only — no analysis</div>"Ronaldo scores more headers than Messi."</div>
+  <div class="example-box good"><div class="example-label">✅ Observation + Analysis</div>"Ronaldo's dominance in the air reflects his physical, power-first approach to the game — a style rooted in athletic supremacy rather than technical wizardry, which fundamentally distinguishes his legacy from Messi's."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Comparison Connectives — Use These</div>
+  <div class="pill-list">
+    <span class="pill">Similarly</span><span class="pill">Both X and Y…</span><span class="pill">Equally</span><span class="pill">In common</span>
+    <span class="pill blue">However</span><span class="pill blue">Whereas</span><span class="pill blue">In contrast</span><span class="pill blue">Unlike</span><span class="pill blue">On the other hand</span>
+    <span class="pill green">This suggests</span><span class="pill green">This distinction reveals</span><span class="pill green">What this demonstrates is</span>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">The Conclusion — Make a Judgement</div>
+  <div class="guide-text">A strong conclusion doesn't just restate your points — it makes a <strong>final, confident judgement</strong>. Even if you say "both are equally great," you must explain <em>in what different ways</em> — and what that reveals about the game or the era they played in.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Before You Write — Checklist</div>
+  <ul class="checklist">
+    <li>Am I using point-by-point structure — not writing about one then the other?</li>
+    <li>Does every comparison push beyond observation to analysis ("this reveals…")?</li>
+    <li>Have I included at least one similarity alongside the differences?</li>
+    <li>Am I using comparison connectives (whereas, similarly, in contrast)?</li>
+    <li>Does my conclusion make a final, confident judgement?</li>
+  </ul>
+</div>`,
+
+vocab: `
+<div class="guide-section">
+  <div class="guide-heading">Why Vocabulary Matters</div>
+  <div class="guide-text">Strong vocabulary isn't about using long words to sound clever — it's about having the <strong>precise word for the precise moment</strong>. Examiners reward writers who deploy advanced words so naturally they feel inevitable, not forced. The test: could you swap this word for a simpler one without losing meaning? If yes, you've used it perfectly.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Your Five Words — Deep Dive</div>
+  <div class="rule-grid">
+    <div class="rule-block"><div class="rule-icon">💪</div><h4>TENACIOUS</h4><p><em>Adjective.</em> Holding on firmly; persistent, refusing to give up. Implies grip and refusal to release. Not just "determined" — tenacious suggests something animal and unrelenting. <em>"A tenacious midfielder who won every second ball."</em></p></div>
+    <div class="rule-block"><div class="rule-icon">🎤</div><h4>ELOQUENT</h4><p><em>Adjective.</em> Fluent, persuasive, clearly expressive — used for speech or writing, never physical action. <em>"The manager was eloquent in his post-match defence of the tactics."</em> Don't use it to describe how someone runs.</p></div>
+    <div class="rule-block"><div class="rule-icon">🔑</div><h4>PIVOTAL</h4><p><em>Adjective.</em> Of central importance — the thing everything else turns on. More than "important": pivotal implies the whole outcome hinged on this single point. <em>"The pivotal moment came when the referee produced the red card."</em></p></div>
+    <div class="rule-block"><div class="rule-icon">🦁</div><h4>FORMIDABLE</h4><p><em>Adjective.</em> Inspiring fear or respect through power or skill. Often misused — it means <em>impressively powerful</em>, not just "good." <em>"They faced a formidable defensive unit that had conceded just twice all season."</em></p></div>
+    <div class="rule-block"><div class="rule-icon">📉</div><h4>DIMINISH</h4><p><em>Verb.</em> To make or become smaller, weaker, or less important — often gradual erosion. Not the same as "reduce." <em>"A series of injuries began to diminish their title ambitions."</em></p></div>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Using Words Naturally — The Key Test</div>
+  <div class="example-box bad"><div class="example-label">❌ Forced — obviously crammed in</div>"The player was very tenacious and also he was formidable. His performance did not diminish at all."</div>
+  <div class="example-box good"><div class="example-label">✅ Natural — each word earns its place</div>"Despite facing a formidable opponent, the tenacious young midfielder refused to let his influence diminish, covering every blade of grass until the final whistle — a performance that spoke more eloquently than any post-match interview."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Grammar Note — Word Forms</div>
+  <div class="guide-text">These words have related forms you can also use: <strong>tenacity</strong> (noun), <strong>eloquence</strong> (noun), <strong>pivot</strong> (verb/noun), <strong>formidably</strong> (adverb), <strong>diminishing</strong> (adjective/participle). Using a word's alternative form can make your writing feel more sophisticated.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Before You Write — Checklist</div>
+  <ul class="checklist">
+    <li>Have I used all five words? (Tick them off as you go.)</li>
+    <li>Does each word appear in a context where its exact meaning is needed?</li>
+    <li>Have I written a flowing piece — not five unconnected sentences?</li>
+    <li>Could a reader tell I understand the word, not just that I spelled it right?</li>
+  </ul>
+</div>`,
+
+hero: `
+<div class="guide-section">
+  <div class="guide-heading">The Hero Archetype — What It Means</div>
+  <div class="guide-text">In literature, a <strong>hero archetype</strong> is a recurring character type found across all cultures and all periods of history. The same basic story — a hero leaves home, faces trials, and returns transformed — appears in Ancient Greek epic, medieval legend, modern film, and everywhere in between. Homer's Odysseus is one of its greatest examples.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Odysseus — Know Your Source</div>
+  <div class="rule-grid">
+    <div class="rule-block"><div class="rule-icon">🧠</div><h4>The Cunning (Metis)</h4><p>Odysseus wins through intelligence, not brute strength. He invented the Trojan Horse. He outthinks the Cyclops, the Sirens, and Circe. He is never the strongest — but always the cleverest.</p></div>
+    <div class="rule-block"><div class="rule-icon">🚶</div><h4>The Journey</h4><p>Ten years of trials before reaching home. Each obstacle tests a different quality. The journey is not a delay — it is the point. What does your footballer's journey look like?</p></div>
+    <div class="rule-block"><div class="rule-icon">💔</div><h4>Hubris (Fatal Pride)</h4><p>Odysseus's pride causes much of his own suffering — he taunts Polyphemus and reveals his name, triggering Poseidon's wrath. Great heroes are defined as much by their flaws as their strengths.</p></div>
+    <div class="rule-block"><div class="rule-icon">🏠</div><h4>The Nostos (Homecoming)</h4><p>Odysseus's goal throughout is to return to Ithaca and Penelope. What is your footballer's version of "home" — a title, a redemption, a return to form?</p></div>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">How to Make the Connection — Push Deep</div>
+  <div class="guide-text">Don't just say "Ronaldo is like Odysseus because they're both famous." That is surface-level description, not analysis. Push to what the comparison <em>reveals</em>:</div>
+  <div class="example-box bad"><div class="example-label">❌ Surface comparison — no real insight</div>"Messi is like Odysseus because they both faced many challenges and came out successful in the end."</div>
+  <div class="example-box good"><div class="example-label">✅ Analytical comparison — illuminates both figures</div>"Like Odysseus, whose cunning rather than brute strength secured Troy's fall, Messi's genius lies not in physical dominance but in an almost supernatural ability to read space — to find the gap others cannot see. Both figures invite us to question whether true heroism is a matter of power or perception."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Academic Language for Literature Essays</div>
+  <div class="pill-list">
+    <span class="pill">embodies the archetype of…</span><span class="pill">mirrors the classical notion of…</span>
+    <span class="pill blue">Homer presents Odysseus as…</span><span class="pill blue">in this sense, [player] can be read as…</span>
+    <span class="pill green">this parallel illuminates…</span><span class="pill green">both figures invite us to consider…</span>
+    <span class="pill purple">the tragic dimension of…</span><span class="pill purple">hubris manifests as…</span>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Before You Write — Checklist</div>
+  <ul class="checklist">
+    <li>Have I chosen a specific footballer and committed to one clear argument?</li>
+    <li>Have I referenced at least one specific detail from the Odyssey?</li>
+    <li>Have I gone beyond surface similarities to explain what the comparison reveals?</li>
+    <li>Am I using academic, analytical language — not casual chat?</li>
+    <li>Have I addressed both heroic qualities AND a fatal flaw or moment of failure?</li>
+  </ul>
+</div>`,
+
+thesis: `
+<div class="guide-section">
+  <div class="guide-heading">What Does an Introduction Do?</div>
+  <div class="guide-text">An introduction is a contract between you and your reader. It promises: <strong>here is the topic, here is my argument, here is why it matters</strong>. A brilliant intro makes the examiner want to read on. A weak intro makes them brace themselves. Your job is to hook, establish context, and then land a thesis that feels both surprising and inevitable.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">The Three-Part Structure — In Order</div>
+  <div class="rule-grid">
+    <div class="rule-block"><div class="rule-icon">🎣</div><h4>1. The Hook</h4><p>An arresting opening. A bold claim, a striking image, a surprising fact, or an unexpected parallel. Never begin with "In this essay I will…" — that is the weakest possible opening.</p></div>
+    <div class="rule-block"><div class="rule-icon">🗺️</div><h4>2. Context</h4><p>2–3 sentences establishing the territory. Define key terms. Give the background that makes your thesis make sense. Don't assume the reader knows everything.</p></div>
+    <div class="rule-block"><div class="rule-icon">🎯</div><h4>3. The Thesis</h4><p>One clear, specific, arguable claim. Not a fact — a position. Something a reasonable person could disagree with. The best theses are confident, surprising, and precise.</p></div>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">What Makes a Thesis Strong?</div>
+  <div class="example-box bad"><div class="example-label">❌ Weak — too vague, just a fact</div>"Football managers make many important decisions during a game."</div>
+  <div class="example-box bad"><div class="example-label">❌ Weak — announces the essay instead of arguing</div>"In this essay I will discuss whether football managers are like Odysseus."</div>
+  <div class="example-box good"><div class="example-label">✅ Strong — specific, arguable, intellectually exciting</div>"Football managers share more with Homer's Odysseus than mere strategy: like the great wanderer, they are defined not by success alone but by the cunning, isolation, and hubris that make their eventual triumphs — and tragedies — inevitable."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Hook Options — Three Weapons</div>
+  <div class="rule-grid">
+    <div class="rule-block"><div class="rule-icon">💥</div><h4>Bold Claim</h4><p>"The football manager is the most mythologised figure in modern sport — and perhaps the most misunderstood."</p></div>
+    <div class="rule-block"><div class="rule-icon">🔄</div><h4>Unexpected Parallel</h4><p>"Three thousand years separate Odysseus from Pep Guardiola, yet both men have spent their greatest years trying to find a way home."</p></div>
+    <div class="rule-block"><div class="rule-icon">❓</div><h4>Rhetorical Question</h4><p>"What separates a hero from a fool? According to Homer, it may simply be whether they reach port." (Use sparingly — only when the question is genuinely surprising.)</p></div>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Register — Formal Academic English</div>
+  <div class="guide-text">Academic writing uses <strong>formal register</strong>: no contractions (use "do not" not "don't"), no slang, no first-person unless explicitly asked. Use hedging where appropriate ("arguably," "it could be contended that") but remain confident in your thesis.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Before You Write — Checklist</div>
+  <ul class="checklist">
+    <li>Does my first sentence hook the reader — not just state the topic?</li>
+    <li>Have I defined or contextualised the key terms in the essay title?</li>
+    <li>Is my thesis one clear, specific, arguable claim?</li>
+    <li>Have I avoided "In this essay I will…" entirely?</li>
+    <li>Is my register formal and academic throughout?</li>
+  </ul>
+</div>`,
+
+grammar: `
+<div class="guide-section">
+  <div class="guide-heading">Why Grammar Matters</div>
+  <div class="guide-text">Grammar errors don't just cost marks — they break the reader's trust. When a sentence has a grammatical mistake, the reader pauses and loses confidence in the writer. The good news: most common errors come from a small set of rules. Master these, and you will eliminate the vast majority of mistakes in your own writing.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Rule 1 — Subject-Verb Agreement</div>
+  <div class="guide-text">The verb must match the subject in number. The trick: <strong>when a phrase comes between subject and verb, ignore it and go back to the true subject.</strong></div>
+  <div class="example-box bad"><div class="example-label">❌ Wrong — distracted by the middle phrase</div>"The manager, along with his coaches, <u>were</u> delighted." (True subject is "manager" — singular)</div>
+  <div class="example-box good"><div class="example-label">✅ Correct</div>"The manager, along with his coaches, <u>was</u> delighted."</div>
+  <div class="example-box bad"><div class="example-label">❌ Wrong</div>"Last night's match <u>were</u> incredible."</div>
+  <div class="example-box good"><div class="example-label">✅ Correct</div>"Last night's match <u>was</u> incredible."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Rule 2 — Tense Consistency</div>
+  <div class="guide-text">Don't switch tenses mid-piece without a reason. If you start in past tense, <strong>stay in past tense</strong> throughout. A tense switch signals confusion to the reader.</div>
+  <div class="example-box bad"><div class="example-label">❌ Tense switch</div>"Arsenal scored first. Then City equalise and <u>come</u> back strongly."</div>
+  <div class="example-box good"><div class="example-label">✅ Consistent past tense</div>"Arsenal scored first. Then City equalised and <u>came</u> back strongly."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Rule 3 — Homophones (Words That Sound Alike)</div>
+  <div class="rule-grid">
+    <div class="rule-block"><div class="rule-icon">📝</div><h4>their / there / they're</h4><p><strong>their</strong> = belonging to them ("their appreciation")<br><strong>there</strong> = a place ("over there")<br><strong>they're</strong> = they are ("they're winning")</p></div>
+    <div class="rule-block"><div class="rule-icon">📝</div><h4>lose / loose</h4><p><strong>lose</strong> = verb: to not win (rhymes with "choose")<br><strong>loose</strong> = adjective: not tight (rhymes with "goose")<br>The most common confusion in student writing.</p></div>
+    <div class="rule-block"><div class="rule-icon">📝</div><h4>affect / effect</h4><p><strong>affect</strong> = verb: "The injury <u>affected</u> his performance."<br><strong>effect</strong> = noun: "The <u>effect</u> of the injury was significant."</p></div>
+    <div class="rule-block"><div class="rule-icon">📝</div><h4>its / it's</h4><p><strong>its</strong> = belonging to it (no apostrophe)<br><strong>it's</strong> = it is (apostrophe = contraction, not possession)</p></div>
+  </div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Rule 4 — Pronouns</div>
+  <div class="guide-text"><strong>Who</strong> refers to people; <strong>which</strong> refers to things. <strong>Whom</strong> is the object form of who (use when you could substitute "him/her").<br>"Some of <strong>whom</strong>" is correct. "Who of them" is not standard English.</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">Rule 5 — Comparatives &amp; Superlatives</div>
+  <div class="guide-text">Use <strong>-er</strong> for comparing two things ("better", "faster"). Use <strong>most/best</strong> for three or more. <strong>Never double up</strong> — "most better" and "more worse" are always wrong.</div>
+  <div class="example-box bad"><div class="example-label">❌ Wrong</div>"It was one of the <u>most better</u> performances of the season."</div>
+  <div class="example-box good"><div class="example-label">✅ Correct</div>"It was one of the <u>best</u> performances of the season."</div>
+</div>
+<div class="guide-section">
+  <div class="guide-heading">How to Spot Errors — A Strategy</div>
+  <ul class="checklist">
+    <li>Read the passage slowly — one sentence at a time, not as a flow.</li>
+    <li>For each verb, find its true subject. Strip away any middle phrase. Do they match?</li>
+    <li>Highlight every pronoun (who, whom, their, there, its). Check each one deliberately.</li>
+    <li>Check all -ing words used as verbs — are they the right tense?</li>
+    <li>Check all comparative adjectives — have any been doubled up wrongly?</li>
+    <li>Read aloud — your ear often catches what your eye misses.</li>
+  </ul>
+</div>`
+};
+
+// ══════════════════════════════════════════════════════
+// EXERCISE DATA
+// ══════════════════════════════════════════════════════
+const exercises = {
+  match_report: {
+    badge:'Journalism', badgeClass:'creative', diff:2, title:'Match Report',
+    prompt:'You witnessed Arsenal beat Manchester City 2-1 in a dramatic Premier League clash. Write a 120–180 word match report covering: the key moments, a standout player, and the league table implications.',
+    context:'🗞️ Write as if for The Guardian. Use past tense, specific detail, and one punchy invented quote. Answer: What happened? Who made the difference? Why does it matter?',
+    minWords:80,
+    systemHint:`You are a professional writing coach for a 16-year-old English student who loves football. Evaluate their match report on:
+1. STRUCTURE (clear opening, middle, end — 0-25)
+2. VOCABULARY (varied, precise, journalistic — 0-25)
+3. DETAIL (specific facts, player/moment references — 0-25)
+4. STYLE (engaging, confident tone — 0-25)
+JSON only: {"scores":{"structure":N,"vocabulary":N,"detail":N,"style":N},"overall":N,"strengths":["...","..."],"improve":["...","..."],"tip":"One specific sentence-level suggestion.","example_sentence":"A model sentence."}`
+  },
+  argument: {
+    badge:'Persuasion', badgeClass:'', diff:3, title:'Argue Your Case',
+    prompt:'Should the Premier League introduce a salary cap? Write 150–200 words taking ONE clear position. Include: a strong opening claim, at least two pieces of reasoning or evidence, and one counter-argument you acknowledge and rebut.',
+    context:'💡 Mirrors the essay structure needed for GCSE/A-Level. Use connectives: "Furthermore", "Crucially", "Although one might argue… this ignores the fact that…"',
+    minWords:100,
+    systemHint:`You are a writing coach for a 16-year-old preparing for exams. Evaluate their persuasive argument:
+1. CLAIM CLARITY (clear, confident thesis — 0-25)
+2. EVIDENCE & REASONING (specific, logical — 0-25)
+3. COUNTER-ARGUMENT (acknowledged and rebutted — 0-25)
+4. LANGUAGE (persuasive devices, connectives, tone — 0-25)
+JSON only: {"scores":{"claim":N,"evidence":N,"counter":N,"language":N},"overall":N,"strengths":["...","..."],"improve":["...","..."],"tip":"One concrete technique.","example_sentence":"A model counter-argument sentence."}`
+  },
+  descriptive: {
+    badge:'Creative', badgeClass:'creative', diff:2, title:'Descriptive Writing',
+    prompt:"Describe the moment a penalty is taken in a World Cup final — from the penalty taker's point of view. Write 100–150 words. Focus entirely on sensory detail: what do they see, hear, feel, smell? No result needed — just the moment itself.",
+    context:'🎨 Slow time down. Use short sentences for tension. Avoid clichés — make every image fresh and original.',
+    minWords:70,
+    systemHint:`You are a creative writing coach for a 16-year-old. Evaluate their descriptive writing:
+1. SENSORY DETAIL (sight, sound, touch, smell — 0-25)
+2. ORIGINALITY (fresh images, no clichés — 0-25)
+3. PACE & TENSION (sentence length variation — 0-25)
+4. PERSPECTIVE (truly inside the character's head — 0-25)
+JSON only: {"scores":{"sensory":N,"originality":N,"pace":N,"perspective":N},"overall":N,"strengths":["...","..."],"improve":["...","..."],"tip":"One stylistic trick.","example_sentence":"A model sentence with rich sensory detail."}`
+  },
+  compare: {
+    badge:'Academic', badgeClass:'academic', diff:3, title:'Compare & Contrast',
+    prompt:"Compare Cristiano Ronaldo and Lionel Messi as footballers in 150–200 words. Don't just list facts — analyse what their different styles mean. Structure: one similarity, two key differences, a conclusion about what makes each great.",
+    context:'🎓 Use point-by-point structure. Push beyond observation to analysis: "this reveals…" or "this demonstrates…". Always answer "So what?"',
+    minWords:100,
+    systemHint:`You are an academic writing coach for a 16-year-old. Evaluate their compare & contrast writing:
+1. STRUCTURE (clear comparison framework — 0-25)
+2. ANALYSIS (explaining WHY differences matter — 0-25)
+3. BALANCE (fair treatment of both — 0-25)
+4. LANGUAGE (comparison connectives, precision — 0-25)
+JSON only: {"scores":{"structure":N,"analysis":N,"balance":N,"language":N},"overall":N,"strengths":["...","..."],"improve":["...","..."],"tip":"One move to make the analysis more academic.","example_sentence":"A model analytical comparison sentence."}`
+  },
+  vocab: {
+    badge:'Vocabulary', badgeClass:'vocab', diff:2, title:'Word Power Challenge',
+    prompt:'Use ALL FIVE of these words correctly in a short passage (100–140 words) about any football topic:\n\n→ TENACIOUS · ELOQUENT · PIVOTAL · FORMIDABLE · DIMINISH',
+    context:"📚 Don't just use the word — use it in a way that proves you understand it precisely. Bonus: make them flow in a single coherent piece rather than five separate sentences.",
+    minWords:60,
+    systemHint:`You are a vocabulary coach for a 16-year-old. Evaluate whether each word (TENACIOUS, ELOQUENT, PIVOTAL, FORMIDABLE, DIMINISH) was used correctly and naturally:
+1. CORRECT USAGE (accurate meaning — 0-25)
+2. NATURALNESS (not forced — 0-25)
+3. COHERENCE (forms a good piece — 0-25)
+4. CRAFT (flow, interesting topic — 0-25)
+JSON only: {"scores":{"correctness":N,"naturalness":N,"coherence":N,"craft":N},"overall":N,"wordCheck":{"TENACIOUS":"correct/incorrect/missing","ELOQUENT":"correct/incorrect/missing","PIVOTAL":"correct/incorrect/missing","FORMIDABLE":"correct/incorrect/missing","DIMINISH":"correct/incorrect/missing"},"strengths":["...","..."],"improve":["...","..."],"tip":"One word that was slightly off and how to improve it."}`
+  },
+  hero: {
+    badge:'Literature', badgeClass:'academic', diff:4, title:'The Modern Hero',
+    prompt:"In 150–200 words, argue that a specific football player (your choice) embodies the traits of a classical literary hero — like Odysseus in Homer's Odyssey. Consider: their journey, their flaws, their moments of triumph and failure.",
+    context:"📖 Odysseus: cunning, endurance, hubris (fatal pride). Who in football mirrors those traits — and what does the comparison reveal about BOTH figures?",
+    minWords:100,
+    systemHint:`You are a literature coach for a 16-year-old studying Homer's Odyssey. Evaluate their literary comparison:
+1. LITERARY KNOWLEDGE (accurate use of archetype concepts — 0-25)
+2. ARGUMENT ORIGINALITY (fresh, specific — 0-25)
+3. TEXTUAL SUPPORT (references specific moments from football AND the Odyssey — 0-25)
+4. ACADEMIC VOICE (formal, analytical language — 0-25)
+JSON only: {"scores":{"knowledge":N,"originality":N,"support":N,"voice":N},"overall":N,"strengths":["...","..."],"improve":["...","..."],"tip":"One literary device or concept to deepen the argument.","example_sentence":"A model sentence connecting the footballer to the Odyssey."}`
+  },
+  thesis: {
+    badge:'Academic', badgeClass:'academic', diff:3, title:'Thesis Paragraph',
+    prompt:'Write the opening paragraph (80–120 words) of an essay titled:\n\n"Football managers are the Odysseus of the modern world — strategic, adaptable, and often tragic."\n\nYour paragraph must: hook the reader, define your key terms, and state your thesis clearly.',
+    context:'✍️ Three parts: HOOK → CONTEXT → THESIS. Your thesis must be arguable — not just a fact. Never write "In this essay I will…"',
+    minWords:60,
+    systemHint:`You are an academic writing coach for a 16-year-old preparing for high school essays. Evaluate their introduction:
+1. HOOK (compelling opening — 0-25)
+2. CONTEXT (relevant background — 0-25)
+3. THESIS CLARITY (specific, arguable claim — 0-25)
+4. ACADEMIC REGISTER (formal, confident tone — 0-25)
+JSON only: {"scores":{"hook":N,"context":N,"thesis":N,"register":N},"overall":N,"strengths":["...","..."],"improve":["...","..."],"tip":"One technique to make the thesis more arguable.","example_sentence":"A model thesis statement for this title."}`
+  },
+  grammar: {
+    badge:'Grammar', badgeClass:'grammar', diff:2, title:'Grammar Fix-It',
+    prompt:`Below is a passage with deliberate errors. List every error you find, explain what is wrong, then write out the fully corrected version:\n\n"Last night's match were incredibly dramatic. The players, who of them played for England, gave everything they had. Despite loosing the first half, Arsenal come back strong in the second. The manager, along with his coaches, were delighted with the result. It was one of the most better performances of the season, and the crowd, chanting loudly, showed there appreciation."`,
+    context:'🔍 Look for: subject-verb agreement, wrong word choice (lose/loose, their/there), comparative adjectives, pronoun errors, tense inconsistency.',
+    minWords:50,
+    systemHint:`You are a grammar coach for a 16-year-old. The errors in the passage:
+1. "were" → "was" (subject-verb: "match was")
+2. "who of them" → "some of whom"
+3. "loosing" → "losing"
+4. "come back" → "came back" (tense)
+5. "were delighted" → "was delighted" (subject-verb: "manager…was")
+6. "most better" → "best"
+7. "there" → "their"
+Evaluate:
+1. ERRORS FOUND (0-25)
+2. CORRECT FIXES (0-25)
+3. EXPLANATION QUALITY (did they say why? — 0-25)
+4. REWRITE QUALITY (final version fluent — 0-25)
+JSON only: {"scores":{"found":N,"fixes":N,"explanation":N,"rewrite":N},"overall":N,"errorsFound":N,"correctErrors":["list each correction"],"strengths":["...","..."],"improve":["...","..."],"tip":"One grammar rule worth remembering."}`
+  }
+};
+
+// ══════════════════════════════════════════════════════
+// RENDER LOGIC
+// ══════════════════════════════════════════════════════
+function openExercise(type) {
+  state.currentType = type;
+  state.mode = 'guide';
+  const area = document.getElementById('exerciseArea');
+  area.style.display = 'block';
+  renderExerciseCard();
+  area.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderExerciseCard() {
+  const ex = exercises[state.currentType];
+  const guide = guides[state.currentType];
+  const area = document.getElementById('exerciseArea');
+  const dots = Array.from({length:5},(_,i)=>`<span class="${i<ex.diff?'on':''}"></span>`).join('');
+  const isGuide = state.mode === 'guide';
+
+  area.innerHTML = `
+    <div class="section-title">Active Exercise</div>
+    <div class="exercise-card" id="activeCard">
+      <div class="card-header">
+        <span class="type-badge ${ex.badgeClass}">${ex.badge}</span>
+        <strong style="font-size:1rem">${ex.title}</strong>
+        <div class="diff-dots" title="Difficulty">${dots}</div>
+      </div>
+      <div class="mode-tabs">
+        <button class="mode-tab ${isGuide?'active':''}" id="guideTab" onclick="switchMode('guide')">📚 Study Guide</button>
+        <button class="mode-tab ${!isGuide?'active':''}" id="writeTab" onclick="switchMode('write')">✍️ Write &amp; Get Feedback</button>
+      </div>
+      <div id="guidePanelWrap" style="display:${isGuide?'block':'none'}">
+        <div class="guide-panel">${guide}</div>
+        <div style="padding:0 24px 24px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="switchMode('write')">✍️ I'm Ready — Start Writing</button>
+          <button class="btn btn-ghost btn-small" onclick="closeExercise()">↩ Back to Menu</button>
+        </div>
+      </div>
+      <div id="writePanelWrap" style="display:${!isGuide?'block':'none'}">
+        <div class="exercise-panel">
+          <div class="prompt-label">Your Task</div>
+          <div class="prompt-text">${ex.prompt.replace(/\n/g,'<br>')}</div>
+          <div class="prompt-context">${ex.context}</div>
+          <textarea class="writing-area" id="writingInput" placeholder="Start writing here…" oninput="updateCount(this)" rows="8"></textarea>
+          <div class="char-count" id="charCount">0 words</div>
+          <div class="card-actions">
+            <button class="btn btn-primary" id="submitBtn" onclick="submitExercise()">✦ Get Feedback</button>
+            <button class="btn btn-guide btn-small" onclick="switchMode('guide')">📚 Re-read Guide</button>
+            <button class="btn btn-ghost btn-small" onclick="clearExercise()">Clear</button>
+            <button class="btn btn-ghost btn-small" onclick="closeExercise()">↩ Menu</button>
+          </div>
+          <div id="feedbackArea"></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function switchMode(mode) {
+  state.mode = mode;
+  document.getElementById('guidePanelWrap').style.display = mode==='guide'?'block':'none';
+  document.getElementById('writePanelWrap').style.display = mode==='write'?'block':'none';
+  document.getElementById('guideTab').classList.toggle('active', mode==='guide');
+  document.getElementById('writeTab').classList.toggle('active', mode==='write');
+  if (mode==='write') document.getElementById('writePanelWrap').scrollIntoView({behavior:'smooth',block:'start'});
+  else document.getElementById('guidePanelWrap').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function closeExercise() {
+  document.getElementById('exerciseArea').style.display = 'none';
+  window.scrollTo(0,0);
+}
+
+function updateCount(el) {
+  const words = el.value.trim() ? el.value.trim().split(/\s+/).length : 0;
+  const c = document.getElementById('charCount');
+  c.textContent = `${words} words`;
+  c.className = 'char-count'+(words>50?' warn':'');
+}
+
+function clearExercise() {
+  const w = document.getElementById('writingInput');
+  if (w) w.value='';
+  document.getElementById('charCount').textContent='0 words';
+  document.getElementById('feedbackArea').innerHTML='';
+}
+
+// ══════════════════════════════════════════════════════
+// AI FEEDBACK
+// ══════════════════════════════════════════════════════
+async function submitExercise() {
+  const text = document.getElementById('writingInput').value.trim();
+  const ex = exercises[state.currentType];
+  const btn = document.getElementById('submitBtn');
+  const feedbackArea = document.getElementById('feedbackArea');
+
+  if (!text || text.split(/\s+/).length < (ex.minWords*0.5)) {
+    feedbackArea.innerHTML=`<p style="color:var(--red);margin-top:12px;font-size:0.9rem">✗ Please write a bit more before submitting!</p>`;
+    return;
+  }
+
+  btn.disabled=true; btn.innerHTML=`<span class="loading-ring"></span> Analysing…`;
+  feedbackArea.innerHTML='';
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:ex.systemHint,
+        messages:[{role:'user',content:`Exercise: ${ex.prompt}\n\nStudent response:\n${text}`}]
+      })
+    });
+    const data = await response.json();
+    const raw = data.content?.[0]?.text||'';
+    let parsed;
+    try { parsed=JSON.parse(raw.replace(/```json|```/g,'').trim()); }
+    catch(e) {
+      feedbackArea.innerHTML=`<div style="padding:16px;color:var(--muted);font-size:0.88rem">Feedback received but couldn't parse — try again.<br><pre style="white-space:pre-wrap;font-size:0.78rem;margin-top:8px">${raw}</pre></div>`;
+      btn.disabled=false; btn.innerHTML='✦ Get Feedback'; return;
+    }
+    renderFeedback(parsed);
+    const gained = Math.round((parsed.overall/100)*30+10);
+    addXP(gained); state.done++; state.streak++; state.scores.push(parsed.overall);
+    updateStats(); showToast(`+${gained} XP — ${scoreLabel(parsed.overall)}`);
+  } catch(err) {
+    feedbackArea.innerHTML=`<div style="padding:16px;color:var(--red);font-size:0.88rem">⚠ Couldn't connect. Check your internet connection and try again.</div>`;
+  }
+  btn.disabled=false; btn.innerHTML='✦ Get Feedback Again';
+}
+
+function scoreLabel(n) {
+  if(n>=90) return '🏆 Outstanding!';
+  if(n>=75) return '⭐ Great work!';
+  if(n>=60) return '👍 Good effort!';
+  if(n>=45) return '📈 Keep pushing!';
+  return '💪 Keep at it!';
+}
+
+function renderFeedback(data) {
+  const area = document.getElementById('feedbackArea');
+  const overall = data.overall;
+  const scoreKeys = Object.keys(data.scores);
+  const barsHTML = scoreKeys.map(key=>{
+    const val=data.scores[key];
+    const cls=val>=20?'green':val>=12?'':'red';
+    return `<div class="score-row"><div class="score-label">${key.charAt(0).toUpperCase()+key.slice(1)}</div><div class="score-bar"><div class="score-fill ${cls}" style="width:0%" data-pct="${val*4}%"></div></div><div class="score-num">${val}</div></div>`;
+  }).join('');
+  const strengthsHTML=(data.strengths||[]).map(s=>`<li>✅ ${s}</li>`).join('');
+  const improveHTML=(data.improve||[]).map(s=>`<li>🔧 ${s}</li>`).join('');
+
+  let extraTab='', extraContent='';
+  if(data.wordCheck){
+    const wc=Object.entries(data.wordCheck).map(([w,v])=>{
+      const icon=v.startsWith('correct')?'✅':v.startsWith('missing')?'❌':'⚠️';
+      return `<li>${icon} <strong>${w}</strong>: ${v}</li>`;
+    }).join('');
+    extraTab=`<button class="tab" onclick="switchTab(this,'tabWords')">Word Check</button>`;
+    extraContent=`<div class="tab-content" id="tabWords"><ul>${wc}</ul></div>`;
+  }
+  if(data.correctErrors){
+    const ce=(data.correctErrors||[]).map(e=>`<li>✅ ${e}</li>`).join('');
+    extraTab=`<button class="tab" onclick="switchTab(this,'tabErrors')">Corrections</button>`;
+    extraContent=`<div class="tab-content" id="tabErrors"><p><strong>Errors identified: ${data.errorsFound||'?'} / 7</strong></p><ul>${ce}</ul></div>`;
+  }
+
+  area.innerHTML=`
+    <div class="feedback-panel">
+      <div class="feedback-tabs">
+        <button class="tab active" onclick="switchTab(this,'tabScores')">Scores</button>
+        <button class="tab" onclick="switchTab(this,'tabFeedback')">Feedback</button>
+        <button class="tab" onclick="switchTab(this,'tabTip')">Pro Tip</button>
+        ${extraTab}
+      </div>
+      <div class="tab-content active" id="tabScores">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:3rem;color:var(--gold);line-height:1">${overall}</div>
+          <div><div style="font-size:1rem;font-weight:700">${scoreLabel(overall)}</div><div style="font-size:0.8rem;color:var(--muted)">out of 100</div></div>
+        </div>
+        ${barsHTML}
+      </div>
+      <div class="tab-content" id="tabFeedback">
+        <p style="font-size:0.8rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:6px">What You Did Well</p>
+        <ul>${strengthsHTML}</ul>
+        <p style="font-size:0.8rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;margin-top:16px">Areas to Improve</p>
+        <ul>${improveHTML}</ul>
+      </div>
+      <div class="tab-content" id="tabTip">
+        <p style="font-size:0.8rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:8px">Coach's Tip</p>
+        <p>${data.tip||'Keep experimenting — every draft is progress.'}</p>
+        ${data.example_sentence?`<p style="font-size:0.8rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--green);margin-bottom:6px;margin-top:16px">Model Sentence</p><div class="example-answer">${data.example_sentence}</div>`:''}
+      </div>
+      ${extraContent}
+    </div>`;
+
+  setTimeout(()=>{
+    area.querySelectorAll('.score-fill').forEach(el=>{ el.style.width=el.dataset.pct; });
+  },100);
+}
+
+function switchTab(btn,targetId){
+  const panel=btn.closest('.feedback-panel');
+  panel.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  panel.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  panel.querySelector('#'+targetId).classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════
+// XP & STATS
+// ══════════════════════════════════════════════════════
+function addXP(amount){
+  state.xp+=amount;
+  while(state.xp>=XP_PER_LEVEL&&state.level<LEVELS.length){state.xp-=XP_PER_LEVEL;state.level++;}
+  updateXPBar();
+}
+function updateXPBar(){
+  document.getElementById('xpFill').style.width=Math.min(100,(state.xp/XP_PER_LEVEL)*100)+'%';
+  document.getElementById('xpNum').textContent=`${state.xp} / ${XP_PER_LEVEL}`;
+  document.getElementById('levelBadge').textContent=LEVELS[state.level-1]||'LEGEND';
+}
+function updateStats(){
+  document.getElementById('streakNum').textContent=state.streak;
+  document.getElementById('doneNum').textContent=state.done;
+  const avg=state.scores.length?Math.round(state.scores.reduce((a,b)=>a+b,0)/state.scores.length):null;
+  document.getElementById('avgNum').textContent=avg!==null?avg:'—';
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+</script>
+</body>
+</html>
